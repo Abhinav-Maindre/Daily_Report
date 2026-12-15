@@ -22,7 +22,7 @@ PIPELINES = [
         "name": "RDS",
         "project": "Reference Data Service",
         "project_id": "da89b102-2508-4bb1-82f8-40b8aa25c04f",
-        "definition_id": 648
+        "definition_id": 937
     },
     {
         "name": "Promise to Pay",
@@ -34,7 +34,7 @@ PIPELINES = [
         "name": "RARS (V2)",
         "project": "Tatooine",
         "project_id": "72db6f14-8ae1-45d1-b370-091a2d82026f",
-        "definition_id": 700
+        "definition_id": 947
     },
     {
         "name": "LSM",
@@ -563,16 +563,11 @@ for pipeline in PIPELINES:
                 pipeline["project_id"],
                 build_id
             )
-#added now(Optional)
-            print(f"Raw Duration: {summary['duration']}")
             print(f"Pipeline Duration: {duration}")
-            print(f"Test Duration: {summary['duration']}")
-
             print(f"Passed  : {summary['passed']}")
             print(f"Failed  : {summary['failed']}")
             print(f"Others  : {summary['others']}")
             print(f"Total   : {summary['total']}")
-            print(f"Duration: {summary['duration']}")
 
             pipeline_results[pipeline["name"]] = {
             "passed": summary["passed"],
@@ -585,16 +580,12 @@ for pipeline in PIPELINES:
             }
 
             if summary["failed"] > 0:
-                print(f"  Fetching failed scenario details, endpoints & request bodies for {pipeline['name']}...")
                 ado_fails = get_ado_failed_test_requests(pipeline["name"], pipeline["project_id"], build_id)
                 extracted_failed_scenarios.extend(ado_fails)
-                print(f"  Extracted {len(ado_fails)} failed scenario(s) from {pipeline['name']}.")
 
             if summary["others"] > 0:
-                print(f"  Fetching skipped scenario details & endpoints for {pipeline['name']}...")
                 ado_skipped = get_ado_skipped_test_requests(pipeline["name"], pipeline["project_id"], build_id)
                 extracted_skipped_scenarios.extend(ado_skipped)
-                print(f"  Extracted {len(ado_skipped)} skipped scenario(s) from {pipeline['name']}.")
 
         else:
             promise_to_pay_build_id = build_id
@@ -669,9 +660,6 @@ def get_cucumber_attachments(project_id, plan_id):
     return response.json()
 
 
-print("\n=== PROMISE TO PAY TIMELINE ===")
-
-
 url = (
     f"https://dev.azure.com/{ORG}/Reference Data Service"
     f"/_apis/build/builds/{promise_to_pay_build_id}/timeline"
@@ -688,20 +676,10 @@ data = response.json()
 if "id" not in data:
     raise Exception("Timeline ID not found")
 
-print("\nTIMELINE ID:")
-print(data["id"])
-
-
 attachments = get_cucumber_attachments(
     "da89b102-2508-4bb1-82f8-40b8aa25c04f",
     data["id"]   # timeline/plan id
 )
-
-
-print("\nATTACHMENTS:")
-print(attachments)
-
-
 
 html_file = download_promise_to_pay_html(
     attachments
@@ -737,8 +715,6 @@ for card in cards:
         title_text = title.get_text(strip=True)
         value_text = value.get_text(strip=True)
 
-        print(title_text, "=", value_text)
-
         results[title_text] = value_text
 
 
@@ -748,16 +724,12 @@ if not cards:
     )
 
 if int(results.get("Failed Scenarios", 0)) > 0:
-    print("\n  Fetching failed scenario details, endpoints & request bodies for Promise to Pay...")
     p2p_fails = parse_promise_to_pay_failures(html_file)
     extracted_failed_scenarios.extend(p2p_fails)
-    print(f"  Extracted {len(p2p_fails)} failed scenario(s) from Promise to Pay.")
 
 if int(results.get("Skipped Scenarios", 0)) > 0:
-    print("\n  Fetching skipped scenario details, endpoints & request bodies for Promise to Pay...")
     p2p_skipped = parse_promise_to_pay_skipped(html_file)
     extracted_skipped_scenarios.extend(p2p_skipped)
-    print(f"  Extracted {len(p2p_skipped)} skipped scenario(s) from Promise to Pay.")
 
 
 from openpyxl import load_workbook
@@ -786,7 +758,6 @@ if rds.get("build_id"):
 
 
 # Promise To Pay - Row 4
-print("Duration:", duration)
 ws["B4"] = report_date
 ws["B4"].number_format = "dd-mm-yyyy"
 ws["C4"] = "Promise to Pay"
@@ -962,73 +933,20 @@ print(f"  - Pipeline Links MD:    {md_links_file}")
 print(f"  - Teams Message HTML:   {teams_html_file}")
 print(f"  - Teams Message MD:     {teams_md_file}")
 
+# Export failed scenarios to JSON
+output_file = os.path.join(BASE_DIR, "failed_scenarios_for_manual_run.json")
+with open(output_file, "w", encoding="utf-8") as f:
+    json.dump(extracted_failed_scenarios, f, indent=2)
+
+# Export skipped scenarios to JSON
+skipped_output_file = os.path.join(BASE_DIR, "skipped_scenarios_for_manual_run.json")
+with open(skipped_output_file, "w", encoding="utf-8") as f:
+    json.dump(extracted_skipped_scenarios, f, indent=2)
+
 try:
     wb.save(EXCEL_FILE)
-    print("Excel Updated Successfully")
+    print("Excel sheet updated")
+    print(f"Failed and skipped scenarios extracted ({len(extracted_failed_scenarios)} failed, {len(extracted_skipped_scenarios)} skipped)")
 except PermissionError:
     print(f"\n[ERROR] Permission denied: '{EXCEL_FILE}' is currently open in Excel.")
     print("Please close the Excel file and re-run the script.")
-
-# DISPLAY & EXPORT FAILED SCENARIOS FOR MANUAL EXECUTION
-if extracted_failed_scenarios:
-    print("\n" + "=" * 70)
-    print("FAILED SCENARIOS EXTRACTED FOR MANUAL EXECUTION")
-    print("=" * 70)
-    for idx, item in enumerate(extracted_failed_scenarios, 1):
-        print(f"\n[{idx}] Project     : {item.get('project')}")
-        print(f"    Scenario    : {item.get('scenario')}")
-        if item.get("failed_step"):
-            print(f"    Failed Step : {item.get('failed_step')}")
-        err = item.get("error_message", "")
-        if "\n" in err:
-            err_indented = err.replace("\n", "\n                  ")
-            print(f"    Error Msg   : {err_indented}")
-        else:
-            print(f"    Error Msg   : {err}")
-        print(f"    Endpoint    : {item.get('method')} {item.get('endpoint')}")
-        if item.get("asset_id"):
-            print(f"    Asset ID    : {item.get('asset_id')}")
-        if item.get("request_body"):
-            print(f"    Request Body:\n{json.dumps(item.get('request_body'), indent=6)}")
-        else:
-            print("    Request Body: None")
-
-    output_file = os.path.join(BASE_DIR, "failed_scenarios_for_manual_run.json")
-    with open(output_file, "w", encoding="utf-8") as f:
-        json.dump(extracted_failed_scenarios, f, indent=2)
-    print("\n" + "=" * 70)
-    print(f"[SUCCESS] All {len(extracted_failed_scenarios)} failed scenario request payload(s) exported to:")
-    print(f"  {output_file}")
-    print("=" * 70)
-
-# DISPLAY & EXPORT SKIPPED SCENARIOS FOR MANUAL EXECUTION
-if extracted_skipped_scenarios:
-    print("\n" + "=" * 70)
-    print("SKIPPED SCENARIOS EXTRACTED FOR MANUAL EXECUTION")
-    print("=" * 70)
-    for idx, item in enumerate(extracted_skipped_scenarios, 1):
-        print(f"\n[{idx}] Project     : {item.get('project')}")
-        print(f"    Scenario    : {item.get('scenario')}")
-        if item.get("first_skipped_step"):
-            print(f"    Skipped Step: {item.get('first_skipped_step')}")
-        reason = item.get("reason", "")
-        if "\n" in reason:
-            reason_indented = reason.replace("\n", "\n                  ")
-            print(f"    Reason      : {reason_indented}")
-        elif reason:
-            print(f"    Reason      : {reason}")
-        print(f"    Endpoint    : {item.get('method')} {item.get('endpoint')}")
-        if item.get("asset_id"):
-            print(f"    Asset ID    : {item.get('asset_id')}")
-        if item.get("request_body"):
-            print(f"    Request Body:\n{json.dumps(item.get('request_body'), indent=6)}")
-        else:
-            print("    Request Body: None")
-
-    skipped_output_file = os.path.join(BASE_DIR, "skipped_scenarios_for_manual_run.json")
-    with open(skipped_output_file, "w", encoding="utf-8") as f:
-        json.dump(extracted_skipped_scenarios, f, indent=2)
-    print("\n" + "=" * 70)
-    print(f"[SUCCESS] All {len(extracted_skipped_scenarios)} skipped scenario request payload(s) exported to:")
-    print(f"  {skipped_output_file}")
-    print("=" * 70)

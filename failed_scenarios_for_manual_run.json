@@ -19,6 +19,92 @@
   },
   {
     "project": "RARS (V2)",
+    "test_case": "runScenario[\"Verify patch legs via API PATCH\", \"Test the bookings API on Adapter\"](19)",
+    "scenario": "Verify patch legs via API PATCH",
+    "error_message": "The following asserts failed:\n\texpected [200] but found [400]",
+    "method": "POST",
+    "endpoint": "https://rars-adapter-test.worldline.global/v2/api/bookings",
+    "request_body": {
+      "uniqueTicketNumber": "utn_000001",
+      "passengers": [
+        {
+          "firstName": "Manas1",
+          "lastName": "Malik1",
+          "protectPrivacy": true,
+          "phoneNumber": "01234-7261891",
+          "id": "passenger_1",
+          "title": "Mr",
+          "email": "abc.xyz1@yopmail.com",
+          "statusCode": "000"
+        },
+        {
+          "firstName": "Manas2",
+          "lastName": "Malik2",
+          "protectPrivacy": true,
+          "phoneNumber": "01234-7261892",
+          "id": "passenger_2",
+          "title": "Mr",
+          "email": "abc.xyz2@yopmail.com",
+          "statusCode": "000"
+        }
+      ],
+      "retailersBookingRef": "bkgref_000001",
+      "legs": [
+        {
+          "routeCode": "00000",
+          "carrierCode": "GW",
+          "alightLocation": "BRI",
+          "rsid": "GW431500",
+          "journeyConditions": {
+            "journeyOD": {
+              "journeyDestination": "3526",
+              "journeyOrigin": "3087"
+            }
+          },
+          "boardLocation": "PAD",
+          "serviceOriginDate": "2026-12-22",
+          "seatProducts": [
+            {
+              "seat": {
+                "seatId": "28",
+                "strategy": "close_to",
+                "coachId": "B"
+              },
+              "tariffCode": "500-SDS-S01_1",
+              "passengerId": "passenger_1",
+              "seatPreferences": [
+                "WIND"
+              ]
+            },
+            {
+              "seat": {
+                "seatId": "28",
+                "strategy": "close_to",
+                "coachId": "B"
+              },
+              "tariffCode": "500-SDS-S01_1",
+              "passengerId": "passenger_2",
+              "seatPreferences": [
+                "TABL"
+              ]
+            }
+          ],
+          "direction": "OUTBOUND",
+          "serviceIdentifier": "0:R|GW431500|TRAIN|2026-12-22"
+        }
+      ],
+      "customer": {
+        "firstName": "Fred",
+        "lastName": "Blogs",
+        "phoneNumber": "01234-2086824",
+        "initials": "FB",
+        "title": "Mr",
+        "email": "fred.blogs@fdsfdsfdsfds.com"
+      }
+    }
+  },
+  {
+    "project": "RARS (V2)",
     "test_case": "runScenario[\"Verify required product issues with bikes in booking status response\", \"Test the bookings API on Adapter\"](35)",
     "scenario": "Verify required product issues with bikes in booking status response",
     "error_message": "Condition with project.stepdefinition.BookingsTestStepdefinition was not fulfilled within 2 minutes.",
@@ -66,7 +152,7 @@
             }
           },
           "boardLocation": "PAD",
-          "serviceOriginDate": "2026-11-10",
+          "serviceOriginDate": "2026-12-22",
           "seatProducts": [
             {
               "seat": null,
@@ -94,7 +180,7 @@
             }
           ],
           "direction": "OUTBOUND",
-          "serviceIdentifier": "0:R|GW431500|TRAIN|2026-11-10"
+          "serviceIdentifier": "0:R|GW431500|TRAIN|2026-12-22"
         }
       ],
       "customer": {

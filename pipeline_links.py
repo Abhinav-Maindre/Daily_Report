@@ -12,7 +12,7 @@ PIPELINES = [
         "name": "RDS",
         "project": "Reference Data Service",
         "project_id": "da89b102-2508-4bb1-82f8-40b8aa25c04f",
-        "definition_id": 648
+        "definition_id": 937
     },
     {
         "name": "Promise to Pay",
@@ -30,7 +30,7 @@ PIPELINES = [
         "name": "RARS",
         "project": "Tatooine",
         "project_id": "72db6f14-8ae1-45d1-b370-091a2d82026f",
-        "definition_id": 700
+        "definition_id": 947
     }
 ]
 
